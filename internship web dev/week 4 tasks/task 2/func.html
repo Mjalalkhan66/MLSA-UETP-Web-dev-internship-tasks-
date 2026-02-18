@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>withfunc</title>
+  </head>
+  <body>
+
+// same work with function , function with values to be called in console
+
+    <script>
+      const withfunc = (citizen, age) => {
+        if (citizen) {
+          console.log("Yes a citizen");
+          if (age >= 18) {
+            console.log("Eligible for vote");
+          } else {
+            console.log("Underage , not eligible to vote ");
+          }
+        } else {
+          console.log("Not a citizen");
+        }
+      };
+    </script>
+  </body>
+</html>

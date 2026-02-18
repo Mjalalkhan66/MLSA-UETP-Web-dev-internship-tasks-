@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 1 : Dictionary App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .search-box {
+            display: flex;
+            margin-bottom: 25px;
+        }
+        
+        #word-input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px 0 0 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        #word-input:focus {
+            border-color: #6e8efb;
+        }
+        
+        #search-btn {
+            background-color: #6e8efb;
+            color: white;
+            border: none;
+            border-radius: 0 8px 8px 0;
+            padding: 0 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background-color 0.3s;
+        }
+        
+        #search-btn:hover {
+            background-color: #5a7df9;
+        }
+        
+        .result {
+            display: none;
+            text-align: left;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .word-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .word {
+            font-size: 28px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .play-audio {
+            background: none;
+            border: none;
+            color: #6e8efb;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .play-audio:hover {
+            transform: scale(1.1);
+        }
+        
+        .details {
+            margin-bottom: 15px;
+        }
+        
+        .meaning {
+            margin-bottom: 15px;
+        }
+        
+        .example {
+            padding: 12px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #6e8efb;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+        
+        .part-of-speech {
+            display: inline-block;
+            padding: 4px 10px;
+            background-color: #eef2ff;
+            color: #6e8efb;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .error {
+            color: #ff5252;
+            text-align: center;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .loading {
+            text-align: center;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .loading-dots {
+            display: inline-block;
+        }
+        
+        .loading-dots:after {
+            content: '';
+            animation: dots 1.5s infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Dictionary App</h1>
+        <div class="search-box">
+            <input type="text" id="word-input" placeholder="Enter a word...">
+            <button id="search-btn">Search</button>
+        </div>
+        
+        <div class="loading">Searching<span class="loading-dots"></span></div>
+        <div class="error" id="error-message"></div>
+        
+        <div class="result" id="result">
+            <div class="word-title">
+                <h2 class="word" id="word-text"></h2>
+                <button class="play-audio" id="play-audio">🔊</button>
+            </div>
+            
+            <div class="details">
+                <span class="part-of-speech" id="part-of-speech"></span>
+            </div>
+            
+            <div class="meaning">
+                <h3>Meaning</h3>
+                <p id="meaning-text"></p>
+            </div>
+            
+            <div class="example">
+                <p id="example-text"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const wordInput = document.getElementById('word-input');
+            const searchBtn = document.getElementById('search-btn');
+            const resultDiv = document.getElementById('result');
+            const errorMessage = document.getElementById('error-message');
+            const loadingDiv = document.querySelector('.loading');
+            
+            const wordText = document.getElementById('word-text');
+            const partOfSpeech = document.getElementById('part-of-speech');
+            const meaningText = document.getElementById('meaning-text');
+            const exampleText = document.getElementById('example-text');
+            const playAudio = document.getElementById('play-audio');
+            
+            let audioURL = '';
+            
+            
+            searchBtn.addEventListener('click', searchWord);
+            
+           
+            wordInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchWord();
+                }
+            });
+            
+            
+            playAudio.addEventListener('click', function() {
+                if (audioURL) {
+                    const audio = new Audio(audioURL);
+                    audio.play().catch(e => {
+                        console.error('Error playing audio:', e);
+                    });
+                }
+            });
+            
+            async function searchWord() {
+                const word = wordInput.value.trim();
+                
+                if (!word) {
+                    showError('Please enter a word to search');
+                    return;
+                }
+                
+                
+                hideError();
+                hideResult();
+                showLoading();
+                
+                try {
+                    const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+                    
+                    if (!response.ok) {
+                        if (response.status === 404) {
+                            throw new Error('Word not found. Please check the spelling.');
+                        } else {
+                            throw new Error('Failed to fetch word data. Please try again.');
+                        }
+                    }
+                    
+                    const data = await response.json();
+                    displayResult(data[0]);
+                    
+                } catch (error) {
+                    showError(error.message);
+                } finally {
+                    hideLoading();
+                }
+            }
+            
+            function displayResult(data) {
+                
+                wordText.textContent = data.word;
+                
+                const firstMeaning = data.meanings[0];
+               
+                partOfSpeech.textContent = firstMeaning.partOfSpeech;
+                
+                
+                const definition = firstMeaning.definitions[0].definition;
+                meaningText.textContent = definition;
+                
+                
+                if (firstMeaning.definitions[0].example) {
+                    exampleText.textContent = firstMeaning.definitions[0].example;
+                    exampleText.parentElement.style.display = 'block';
+                } else {
+                    exampleText.parentElement.style.display = 'none';
+                }
+                
+                
+                if (data.phonetics && data.phonetics.length > 0) {
+                    for (let phonetic of data.phonetics) {
+                        if (phonetic.audio) {
+                            audioURL = phonetic.audio;
+                            playAudio.style.display = 'block';
+                            break;
+                        }
+                    }
+                } else {
+                    playAudio.style.display = 'none';
+                }
+                
+                showResult();
+            }
+            
+            function showLoading() {
+                loadingDiv.style.display = 'block';
+            }
+            
+            function hideLoading() {
+                loadingDiv.style.display = 'none';
+            }
+            
+            function showResult() {
+                resultDiv.style.display = 'block';
+            }
+            
+            function hideResult() {
+                resultDiv.style.display = 'none';
+            }
+            
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.style.display = 'block';
+            }
+            
+            function hideError() {
+                errorMessage.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
